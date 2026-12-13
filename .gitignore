@@ -1,0 +1,3 @@
+bench/runs/
+*.gguf
+__pycache__/

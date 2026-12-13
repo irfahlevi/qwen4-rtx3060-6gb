@@ -1,0 +1,7 @@
+{
+  "uuid": "qwen4@local",
+  "name": "Qwen 4 Toggle",
+  "description": "Quick Settings toggle for the local Qwen4-35B-A3B server (PolyStrata, on/off).",
+  "shell-version": ["50"],
+  "version": 1
+}

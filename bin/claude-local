@@ -1,0 +1,25 @@
+#!/bin/bash
+# Claude Code against the local Qwen4 (PolyStrata, qwen4.service on 127.0.0.1:8080).
+# Starts the server if it is off, waits until it answers, then runs claude with every
+# model tier (opus/sonnet/haiku) routed to the local server. Plain `claude` is unchanged.
+URL=http://127.0.0.1:8080
+if ! curl -sf "$URL/health" >/dev/null; then
+    echo "claude-local: starting Qwen4 server..." >&2
+    ~/.local/bin/qwen4-toggle >/dev/null 2>&1 || systemctl --user start qwen4.service
+    for _ in $(seq 1 120); do
+        curl -sf "$URL/health" >/dev/null && break
+        systemctl --user is-failed -q qwen4.service && { echo "claude-local: qwen4.service failed (journalctl --user -u qwen4)" >&2; exit 1; }
+        sleep 1
+    done
+    curl -sf "$URL/health" >/dev/null || { echo "claude-local: server not ready after 120 s" >&2; exit 1; }
+fi
+export ANTHROPIC_BASE_URL="$URL"
+export ANTHROPIC_AUTH_TOKEN=local
+export ANTHROPIC_MODEL=claude-sonnet-5-5
+export ANTHROPIC_DEFAULT_OPUS_MODEL=claude-sonnet-5-5
+export ANTHROPIC_DEFAULT_SONNET_MODEL=claude-sonnet-5-5
+export ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-sonnet-5-5
+export ANTHROPIC_SMALL_FAST_MODEL=claude-sonnet-5-5
+export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
+export API_TIMEOUT_MS=600000
+exec claude --model claude-sonnet-5-5 "$@"
